@@ -632,17 +632,17 @@ html[data-theme="dark"] .study-metric {
 }
 
 .mural-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 14px;
-    align-items: start;
-    margin-bottom: 6px
+    position: relative;
+    width: 100%;
+    margin-bottom: 24px;
+    min-height: 80px
 }
 
 .mural-note {
     --note-bg: #f6eeb4;
     --note-line: #e6d98a;
-    position: relative;
+    position: absolute;
+    box-sizing: border-box;
     min-width: 0;
     padding: 8px 14px 14px;
     border: 1px solid var(--note-line);
@@ -650,7 +650,9 @@ html[data-theme="dark"] .study-metric {
     background: var(--note-bg);
     color: var(--ink);
     box-shadow: 0 2px 3px #29281d12, 0 10px 22px #29281d12;
-    cursor: pointer
+    cursor: pointer;
+    transition: left 0.22s cubic-bezier(.16, 1, .3, 1), top 0.22s cubic-bezier(.16, 1, .3, 1), width 0.22s cubic-bezier(.16, 1, .3, 1), box-shadow 0.2s;
+    user-select: text
 }
 
 .mural-note[data-color="green"] {
@@ -709,15 +711,78 @@ html[data-theme="dark"] .mural-note[data-color="plain"] {
 }
 
 .mural-note.is-dragging {
+    z-index: 100 !important;
+    transition: none !important;
     box-shadow: 0 18px 40px #0003;
-    transform: rotate(1.5deg);
+    transform: rotate(1deg);
+    opacity: 0.95;
     cursor: grabbing
 }
 
+.mural-note.is-resizing {
+    z-index: 90 !important;
+    transition: none !important;
+    box-shadow: 0 14px 32px #0002
+}
+
 .mural-placeholder {
+    position: absolute;
+    box-sizing: border-box;
     border: 2px dashed var(--line);
-    border-radius: 10px;
-    min-height: 60px
+    border-radius: 6px 6px 14px 6px;
+    background: var(--soft);
+    opacity: 0.65;
+    pointer-events: none;
+    z-index: 1;
+    transition: left 0.12s cubic-bezier(.16, 1, .3, 1), top 0.12s cubic-bezier(.16, 1, .3, 1), width 0.12s cubic-bezier(.16, 1, .3, 1), height 0.12s cubic-bezier(.16, 1, .3, 1)
+}
+
+.mural-resize-handle {
+    position: absolute;
+    top: 6px;
+    right: 0;
+    width: 14px;
+    bottom: 6px;
+    cursor: ew-resize;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    user-select: none
+}
+
+.mural-resize-handle::after {
+    content: '';
+    width: 3.5px;
+    height: 28px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.22;
+    transition: opacity 0.15s, transform 0.15s, background-color 0.15s
+}
+
+.mural-note:hover .mural-resize-handle::after {
+    opacity: 0.5
+}
+
+.mural-resize-handle:hover::after,
+.mural-note.is-resizing .mural-resize-handle::after {
+    opacity: 0.9;
+    transform: scaleY(1.35);
+    background-color: var(--primary, currentColor)
+}
+
+.mural-note-bar button[data-wall-size] {
+    width: auto;
+    min-width: 28px;
+    height: 24px;
+    padding: 0 5px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    line-height: 1
 }
 
 .mural-note-bar {

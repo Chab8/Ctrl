@@ -864,7 +864,7 @@ html[data-theme="dark"] .sp-table tr.f td{background:color-mix(in srgb,var(--acc
     try { PAGE_VIEWS.sports = 'sportsView'; PAGE_NAMES.sports = 'Deportes'; } catch { }
     // navegación: Inbox -> Deportes
     if (!document.querySelector('.sidebar .nav-item[data-page="sports"]')) {
-      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nav-item'; btn.dataset.page = 'sports'; btn.innerHTML = TROPHY + 'Deportes';
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nav-item'; btn.dataset.page = 'sports'; btn.innerHTML = TROPHY + '<span class="nav-text">Deportes</span>';
       if (document.documentElement.classList.contains('sb-collapsed')) btn.title = 'Deportes';
       const old = document.querySelector('.sidebar .nav-item[data-page="inbox"]');
       if (old) old.replaceWith(btn); else { const nav = document.querySelector('.sidebar .nav'); if (nav) nav.appendChild(btn); }

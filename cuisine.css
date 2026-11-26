@@ -31,7 +31,12 @@
 .cuisine-card-meta span{display:inline-flex;align-items:center;gap:4px}
 .cuisine-card-meta svg{width:12px;height:12px}
 .cuisine-difficulty{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:4px 7px;white-space:nowrap}
-.cuisine-card-actions{display:flex;align-items:center;gap:8px;padding:0 15px 15px}
+.cuisine-card-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 15px 15px}
+.cuisine-card{cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease,border-color .25s ease}
+.cuisine-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ink) 18%,var(--line));box-shadow:0 10px 28px #0000001a}
+.cuisine-card:active{transform:translateY(0) scale(.99)}
+.cuisine-card:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.cuisine-card,.cuisine-card:hover,.cuisine-card:active{transform:none}}
 .cuisine-open-btn{flex:1;display:inline-flex;justify-content:center;align-items:center;gap:7px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-size:11px}
 .cuisine-open-btn:hover{background:var(--soft)}
 .cuisine-open-btn svg{width:13px;height:13px}
