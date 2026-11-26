@@ -360,15 +360,6 @@
       text-decoration: underline;
     }
 
-    html.sb-collapsed .profile-copy {
-      display: none;
-    }
-
-    html.sb-collapsed .profile {
-      justify-content: center;
-      padding-left: 0;
-      padding-right: 0;
-    }
 
     .avatar {
       width: 34px;
@@ -2828,9 +2819,9 @@
       border-color: var(--line)
     }
 
+    /* Sin margen ni padding propio: arranca a la misma altura que "Presupuestos" */
     .finance-chart-card {
-      margin-top: 16px;
-      padding: 24px
+      margin-top: 0
     }
 
     .finance-chart-card .card-head {
@@ -3329,8 +3320,7 @@
     }
 
     .finance-chart-card {
-      height: 100%;
-      padding: 18px
+      height: 100%
     }
 
     .finance-chart-card .chart-wrap {
@@ -4128,6 +4118,39 @@
       display: none !important
     }
 
+    /* Fila de categorías con el botón de actualizar a la izquierda */
+    .mail-tabbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 14px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+      min-height: 46px
+    }
+
+    .mail-tabbar .mail-tabs {
+      flex: 1;
+      min-width: 0;
+      padding: 0;
+      margin: 0;
+      border-bottom: 0;
+      align-self: stretch
+    }
+
+    .mail-tabbar .mail-refresh-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      flex-shrink: 0
+    }
+
+    .mail-tabbar .mail-refresh-btn svg,
+    .mail-tabbar .mail-refresh-btn i {
+      width: 15px;
+      height: 15px
+    }
+
     .mail-bulk-all {
       display: inline-flex;
       align-items: center;
@@ -4330,7 +4353,7 @@
       }
 
       .mail-bulk,
-      .mail-tabs {
+      .mail-tabbar {
         padding-left: 8px;
         padding-right: 8px
       }
@@ -4945,23 +4968,64 @@
       margin-bottom: 6px
     }
 
+    /* Al contraer, nada cambia de alineación de golpe: los íconos se deslizan
+       hasta quedar centrados (padding animado) y los textos se desvanecen
+       mientras el ancho se achica. */
     @media(min-width:701px) {
+      .sidebar .nav-item,
+      .sidebar .home-brand-link,
+      .sidebar .profile {
+        white-space: nowrap;
+        overflow: hidden
+      }
+
+      .sidebar .nav-item svg,
+      .sidebar .brand-mark,
+      .sidebar .avatar {
+        flex-shrink: 0
+      }
+
+      html .sidebar .nav-item {
+        transition: background .3s var(--ease-out), border-color .3s var(--ease-out), transform .45s var(--ease-out), box-shadow .45s var(--ease-out), opacity .3s, padding .35s var(--ease) !important
+      }
+
+      .sidebar .nav-text,
+      .sidebar .home-brand-link>span,
+      .sidebar .profile-copy {
+        transition: opacity .22s var(--ease) .08s
+      }
+
+      .sidebar .nav-item.active:after {
+        transition: opacity .2s var(--ease)
+      }
+
+      #sidebarToggle svg {
+        transition: transform .35s var(--ease)
+      }
+
       html.sb-collapsed .app {
         grid-template-columns: 72px minmax(0, 1fr)
       }
 
       html.sb-collapsed .sidebar {
         width: 72px;
-        padding: 20px 12px
+        padding-left: 10px;
+        padding-right: 10px
       }
 
-      html.sb-collapsed .home-brand-link {
-        justify-content: center;
-        padding: 3px 0 22px
+      /* 72px − 2px de borde − 20px de padding = 50px útiles; ícono de 17px centrado */
+      html.sb-collapsed .sidebar .nav-item {
+        padding-left: 16.5px;
+        padding-right: 16.5px
       }
 
-      html.sb-collapsed .home-brand-link>span {
-        display: none
+      html.sb-collapsed .sidebar .nav-text,
+      html.sb-collapsed .sidebar .home-brand-link>span,
+      html.sb-collapsed .sidebar .profile-copy,
+      html.sb-collapsed .sidebar .nav-item .nav-soon,
+      html.sb-collapsed .sidebar .nav-item.active:after {
+        opacity: 0;
+        transition-delay: 0s
       }
 
       html.sb-collapsed .nav-label {
@@ -4972,29 +5036,8 @@
         background: var(--line)
       }
 
-      html.sb-collapsed .nav-item {
-        font-size: 0;
-        gap: 0;
-        justify-content: center;
-        padding: 12px 0
-      }
-
-      html.sb-collapsed .nav-item .nav-soon,
-      html.sb-collapsed .nav-item.active:after {
-        display: none
-      }
-
       html.sb-collapsed #sidebarToggle svg {
         transform: rotate(180deg)
-      }
-
-      html.sb-collapsed .profile {
-        justify-content: center;
-        padding: 14px 0 2px
-      }
-
-      html.sb-collapsed .profile>div:not(.avatar) {
-        display: none
       }
     }
 
@@ -5950,7 +5993,7 @@
     }
 
     .mail-main:has(.mail-detail:not([hidden])) .mail-toolbar,
-    .mail-main:has(.mail-detail:not([hidden])) .mail-tabs,
+    .mail-main:has(.mail-detail:not([hidden])) .mail-tabbar,
     .mail-main:has(.mail-detail:not([hidden])) .mail-bulk,
     .mail-main:has(.mail-detail:not([hidden])) .mail-status {
       display: none
@@ -8037,8 +8080,7 @@
           <div>
             <h1>Mail<span>.</span></h1>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="icon-btn" id="mailRefreshBtn" type="button"
-              aria-label="Actualizar correos" title="Actualizar"><i data-lucide="refresh-cw"></i></button><button
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button
               class="primary" id="mailComposeBtn"><i data-lucide="square-pen"></i> Redactar</button></div>
         </div>
         <div class="card mail-connect" id="mailConnectCard">
@@ -8071,6 +8113,9 @@
                     placeholder="Buscar correos…"></label>
                 
               </div>
+              <div class="mail-tabbar">
+              <button class="icon-btn mail-refresh-btn" id="mailRefreshBtn" type="button"
+                aria-label="Actualizar correos" title="Actualizar"><i data-lucide="refresh-cw"></i></button>
               <div class="mail-tabs" id="mailTabs" role="tablist" aria-label="Categorías de Recibidos">
                 <button type="button" class="mail-tab active" role="tab" data-mail-cat="CATEGORY_PERSONAL"><i
                     data-lucide="inbox"></i> Principal</button>
@@ -8080,6 +8125,7 @@
                     data-lucide="users"></i> Social</button>
                 <button type="button" class="mail-tab" role="tab" data-mail-cat="CATEGORY_UPDATES"><i
                     data-lucide="bell"></i> Notificaciones</button>
+              </div>
               </div>
               <p class="mail-status" id="mailConnectionStatus" style="padding:0 14px">Conectando con Gmail…</p>
               <div class="mail-bulk" id="mailBulk" hidden>
@@ -8134,10 +8180,6 @@
           <div class="shop-pills" id="shopCategoryPills"></div>
           <div class="task-filters">
             <input class="search-input" id="shopSearch" placeholder="Buscar productos..." aria-label="Buscar productos">
-            <input class="filter-select" id="shopMinPrice" type="number" min="0" placeholder="Precio mín."
-              aria-label="Precio mínimo">
-            <input class="filter-select" id="shopMaxPrice" type="number" min="0" placeholder="Precio máx."
-              aria-label="Precio máximo">
             <select class="filter-select" id="shopCurrencyFilter" aria-label="Moneda">
               <option value="all">Moneda</option>
               <option value="ARS">ARS</option>
@@ -9708,7 +9750,6 @@
 
     function shopFiltered() {
       const q = $('shopSearch').value.trim().toLowerCase(), cur = $('shopCurrencyFilter').value, status = $('shopStatusFilter').value, sort = $('shopSort').value;
-      const min = parseFloat($('shopMinPrice').value), max = parseFloat($('shopMaxPrice').value);
       const sorters = {
         recent: (a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''),
         'price-asc': (a, b) => a.currency === b.currency ? a.price - b.price : a.currency.localeCompare(b.currency),
@@ -9721,7 +9762,6 @@
         if (cur !== 'all' && p.currency !== cur) return false;
         if (status === 'open' && p.bought) return false;
         if (status === 'bought' && !p.bought) return false;
-        if (cur !== 'all') { if (Number.isFinite(min) && p.price < min) return false; if (Number.isFinite(max) && p.price > max) return false }
         return !q || [p.name, p.description, p.store, p.category].join(' ').toLowerCase().includes(q);
       }).sort((a, b) => (!!a.bought - !!b.bought) || sorters[sort](a, b));
     }
@@ -9758,11 +9798,6 @@
       $('shopBoughtNote').textContent = (all.length - open.length) + ' comprados';
       $('shopTotalArs').textContent = fmt(total('ARS'));
       $('shopTotalUsd').textContent = fmt(total('USD'), 'USD');
-
-      const cur = $('shopCurrencyFilter').value;
-      $('shopMinPrice').disabled = $('shopMaxPrice').disabled = cur === 'all';
-      $('shopMinPrice').placeholder = cur === 'all' ? 'Elegí moneda' : 'Precio mín.';
-      $('shopMaxPrice').placeholder = cur === 'all' ? 'Elegí moneda' : 'Precio máx.';
 
       const items = shopFiltered();
       if (items.length) $('shopGrid').innerHTML = items.map(shopCardMarkup).join('');
@@ -9835,7 +9870,7 @@
 
     $('shopGrid').addEventListener('click', e => {
       if (e.target.closest('#shopClearFilters')) {
-        shopCategory = 'all'; $('shopSearch').value = ''; $('shopMinPrice').value = ''; $('shopMaxPrice').value = ''; $('shopCurrencyFilter').value = 'all'; $('shopStatusFilter').value = 'all'; renderShop(); return;
+        shopCategory = 'all'; $('shopSearch').value = ''; $('shopCurrencyFilter').value = 'all'; $('shopStatusFilter').value = 'all'; renderShop(); return;
       }
       const t = e.target.closest('[data-shop-edit],[data-shop-bought],[data-shop-delete]'); if (!t) return;
       const id = t.dataset.shopEdit || t.dataset.shopBought || t.dataset.shopDelete, p = state.wishlist.find(x => x.id === id); if (!p) return;
@@ -9844,7 +9879,7 @@
       else if (confirm('¿Eliminar “' + p.name + '”?')) { state.wishlist = state.wishlist.filter(x => x.id !== id); save(); renderShop(); toast('Producto eliminado') }
     });
     $('shopCategoryPills').addEventListener('click', e => { const b = e.target.closest('[data-shop-cat]'); if (!b) return; shopCategory = b.dataset.shopCat; renderShop() });
-    ['shopSearch', 'shopMinPrice', 'shopMaxPrice'].forEach(id => $(id).addEventListener('input', renderShop));
+    $('shopSearch').addEventListener('input', renderShop);
     ['shopCurrencyFilter', 'shopStatusFilter', 'shopSort'].forEach(id => $(id).addEventListener('change', renderShop));
     renderShop();
     renderAll();
@@ -10145,7 +10180,17 @@
       applyTheme(savedTheme() || (darkQuery.matches ? 'dark' : 'light'));
 
       /* Barra lateral colapsable */
+      // Envolver el texto de cada botón para poder desvanecerlo al contraer
+      const wrapNavText = () => root.querySelectorAll('.sidebar .nav-item').forEach(b => {
+        [...b.childNodes].forEach(n => {
+          if (n.nodeType === 3 && n.textContent.trim()) {
+            const sp = document.createElement('span'); sp.className = 'nav-text'; sp.textContent = n.textContent.trim();
+            n.replaceWith(sp);
+          }
+        });
+      });
       function applySidebar(collapsed) {
+        wrapNavText();
         root.classList.toggle('sb-collapsed', collapsed);
         const t = $('sidebarToggle');
         t.setAttribute('aria-expanded', String(!collapsed));
@@ -10817,7 +10862,7 @@
         'https://www.googleapis.com/auth/gmail.send'
       ].join(' ');
       const KEY = 'ctrl.google.auth.v1';
-      let client = null, timer = null, requesting = false, manual = false, needGesture = false, warned = false;
+      let client = null, timer = null, requesting = false, manual = false;
 
       const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
       const write = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { } };
@@ -10828,12 +10873,7 @@
           client_id: GOOGLE_CLIENT_ID,
           scope: SCOPES,
           callback: onToken,
-          error_callback: err => {
-            requesting = false;
-            // El navegador bloqueó el popup silencioso: reintentamos en el primer toque/click
-            if (err && err.type === 'popup_failed_to_open') needGesture = true;
-            manual = false;
-          }
+          error_callback: () => { requesting = false; manual = false; }
         });
         return client;
       }
@@ -10842,10 +10882,9 @@
         requesting = false;
         if (r.error || !r.access_token) {
           if (manual) toast('No se pudo autorizar Google: ' + (r.error || 'sin token'));
-          else if (!warned) { warned = true; toast('Tu sesión de Google venció. Conectá Google una vez para reactivarla.'); }
           manual = false; return;
         }
-        manual = false; warned = false;
+        manual = false;
         const first = !googleAccessToken;
         const expiresAt = Date.now() + Number(r.expires_in || 3600) * 1000;
         const prev = read() || {};
@@ -10864,18 +10903,27 @@
           if (!$('mailView').hidden) loadGmailMessages();
         }
         clearTimeout(timer);
-        timer = setTimeout(silent, Math.max(30000, expiresAt - Date.now() - 5 * 60000));
+        timer = setTimeout(expired, Math.max(30000, expiresAt - Date.now() - 60000));
       }
 
-      function silent() {
-        if (!ready() || requesting) return;
-        requesting = true;
-        const a = read();
-        getClient().requestAccessToken({ prompt: 'none', hint: a && a.hint ? a.hint : undefined });
+      // El token de Google (GIS) solo se puede renovar abriendo un popup de
+      // accounts.google.com. Si lo pedimos solo (al volver a la pestaña o en el
+      // primer click) aparece una pestaña de Google que se abre y se cierra.
+      // Por eso nunca se renueva automáticamente: al vencer, se ofrece
+      // "Reconectar Google" y el popup se abre solo cuando el usuario lo pide.
+      function expired() {
+        clearTimeout(timer);
+        googleAccessToken = null; gmailAccessToken = null;
+        try { sessionStorage.removeItem('ctrl_google_calendar_token'); sessionStorage.removeItem('ctrl_gmail_token'); } catch { }
+        const cal = $('connectGoogleBtn');
+        cal.hidden = false; cal.disabled = false; cal.textContent = 'Reconectar Google';
+        if ($('calendarMainCard').hidden) $('calendarConnectCard').hidden = false;
+        $('mailConnectCard').hidden = false; $('mailWorkspace').hidden = true;
       }
 
       function connectManual() {
         if (!ready()) { toast('Google todavía está cargando. Probá de nuevo en unos segundos.'); return; }
+        if (requesting) return;
         manual = true; requesting = true;
         const a = read();
         getClient().requestAccessToken({ prompt: a && a.hint ? '' : 'consent', hint: a && a.hint ? a.hint : undefined });
@@ -10891,31 +10939,19 @@
       $('disconnectGoogleBtn').addEventListener('click', forget);
       $('disconnectGmailBtn').addEventListener('click', forget);
 
-      // Si el popup silencioso fue bloqueado, se reintenta con el primer gesto del usuario
-      ['click', 'keydown'].forEach(t => addEventListener(t, () => {
-        if (needGesture && !requesting) { needGesture = false; silent(); }
-      }, true));
-
-      // Al volver a la pestaña/app con el token vencido, renovar
+      // Al volver a la pestaña, si el token venció mientras tanto, solo se
+      // actualiza la interfaz (sin abrir ninguna ventana de Google).
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState !== 'visible') return;
+        if (document.visibilityState !== 'visible' || !googleAccessToken) return;
         const a = read();
-        if (a && a.accessToken && a.expiresAt < Date.now() + 60000) silent();
+        if (!a || !a.accessToken || a.expiresAt < Date.now() + 60000) expired();
       });
 
-      // Arranque
+      // Arranque: reutilizar el token guardado si sigue vigente; si no, esperar
+      // a que el usuario toque "Reconectar Google".
       const a = read();
-      const wasConnected = !!a || localStorage.getItem('ctrl_google_calendar_connected') === '1';
-      if (wasConnected) {
-        if (a && a.accessToken && a.expiresAt > Date.now() + 60000) applyToken(a.accessToken, a.expiresAt, true);
-        else {
-          let tries = 0;
-          const wait = setInterval(() => {
-            if (ready()) { clearInterval(wait); silent(); }
-            else if (++tries > 50) clearInterval(wait);
-          }, 200);
-        }
-      }
+      if (a && a.accessToken && a.expiresAt > Date.now() + 60000) applyToken(a.accessToken, a.expiresAt, true);
+      else if (a || localStorage.getItem('ctrl_google_calendar_connected') === '1') expired();
     })();
   </script>
   <script>
@@ -11169,7 +11205,7 @@
           if (hit(p.name, p.description, p.store, p.category)) add('Compras', 'shopping-bag', p.name, p.category + ' · ' + fmt(p.price, p.currency) + (p.bought ? ' · comprado' : ''), () => {
             setPage('shop');
             const all = document.querySelector('[data-shop-cat="all"]'); if (all) all.click();
-            $('shopCurrencyFilter').value = 'all'; $('shopStatusFilter').value = 'all'; $('shopMinPrice').value = ''; $('shopMaxPrice').value = '';
+            $('shopCurrencyFilter').value = 'all'; $('shopStatusFilter').value = 'all';
             $('shopSearch').value = p.name; renderShop();
           })
         });

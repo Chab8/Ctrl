@@ -192,13 +192,13 @@
     const imageMarkup = image
       ? '<img class="cuisine-card-image" src="' + esc(image) + '" alt="' + esc(title) + '" loading="lazy">'
       : '<div class="cuisine-card-image-placeholder"><i data-lucide="cooking-pot"></i></div>';
-    return '<article class="cuisine-card">'
+    return '<article class="cuisine-card" data-cuisine-open="' + esc(recipe.id) + '" role="button" tabindex="0" aria-label="Ver receta: ' + esc(title) + '">'
       + imageMarkup
       + '<div class="cuisine-card-content"><div class="cuisine-card-top"><span>' + esc(typeText(recipe)) + (recipe.isPersonal ? ' · Propia' : '') + '</span><span class="cuisine-difficulty">' + esc(difficultyLabel(diff)) + '</span></div>'
       + '<h3>' + esc(title) + '</h3>'
       + (summary ? '<p class="cuisine-card-description">' + esc(summary) + '</p>' : '')
       + '<div class="cuisine-card-meta"><span><i data-lucide="clock-3"></i>' + esc(time) + '</span><span><i data-lucide="list-checks"></i>' + (recipe.ingredientCount || (recipe.ingredients || []).length || '—') + ' ingredientes</span></div>'
-      + '</div><div class="cuisine-card-actions"><button type="button" class="cuisine-open-btn" data-cuisine-open="' + esc(recipe.id) + '">Ver receta <i data-lucide="arrow-up-right"></i></button>'
+      + '</div><div class="cuisine-card-actions">'
       + (recipe.isPersonal
           ? '<button type="button" class="cuisine-action-btn" data-cuisine-edit="' + esc(recipe.id) + '" title="Editar receta" aria-label="Editar receta"><i data-lucide="pencil"></i></button>'
             + '<button type="button" class="cuisine-action-btn cuisine-action-danger" data-cuisine-delete="' + esc(recipe.id) + '" title="Eliminar receta" aria-label="Eliminar receta"><i data-lucide="trash-2"></i></button>'
@@ -241,9 +241,6 @@
     $('cuisineRecipeGrid').hidden = false;
     const list = filteredRecipes();
     $('cuisineRecipeGrid').innerHTML = list.map(cardMarkup).join('');
-    $('cuisineRecipeGrid').querySelectorAll('[data-cuisine-open]').forEach(button => {
-      button.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); openRecipe(button.dataset.cuisineOpen); });
-    });
     $('cuisineEmpty').hidden = list.length > 0;
     $('cuisineResultsMeta').hidden = list.length === 0;
     $('cuisineResultsMeta').textContent = showingFavorites
@@ -666,6 +663,16 @@
         deletePersonalRecipe(del.dataset.cuisineDelete);
         return;
       }
+      // Toda la tarjeta abre la receta
+      const card = event.target.closest('[data-cuisine-open]');
+      if (card) openRecipe(card.dataset.cuisineOpen);
+    });
+    $('cuisineRecipeGrid').addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const card = event.target.closest('[data-cuisine-open]');
+      if (!card || event.target !== card) return;
+      event.preventDefault();
+      openRecipe(card.dataset.cuisineOpen);
     });
   }
   window.CtrlCuisine = { load: () => { if (!loaded) load(); else if (showingFavorites) renderCards(); }, reload: () => load(true) };

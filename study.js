@@ -22,7 +22,7 @@
         try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { console.warn('[Ctrl Estudio] No se pudieron guardar las carpetas iniciales', e); toast('No se pudieron guardar las carpetas iniciales. Revisá el espacio disponible.'); }
     }
     function toast(t) { const e = $('toast'); if (e) { e.textContent = t; e.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => e.classList.remove('show'), 2600); } }
-    function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); render(); return true; } catch (e) { toast('No se pudo guardar: revisá el espacio disponible.'); return false; } }
+    function save(skipRender) { try { localStorage.setItem(KEY, JSON.stringify(data)); if (!skipRender) render(); return true; } catch (e) { toast('No se pudo guardar: revisá el espacio disponible.'); return false; } }
     function folder(id) { return data.folders.find(x => x.id === id); }
     function subject(id) { return data.subjects.find(x => x.id === id); }
     function rows(k, id) { return data[k].filter(x => x.subjectId === id); }
@@ -88,7 +88,7 @@
         $('studyTasksPanel').innerHTML = '<form class="study-form" data-form="task"><div class="study-field"><label>Tarea o ejercicio</label><input name="title" required maxlength="180" placeholder="Ej. Resolver guía 3"></div><div class="study-field"><label>Fecha límite (opcional)</label><input name="dueDate" type="date"></div><div class="study-field"><label>Prioridad</label><select name="priority"><option value="medium">Media</option><option value="high">Alta</option><option value="low">Baja</option></select></div><div class="study-field full"><label>Descripción</label><textarea name="description" maxlength="5000" placeholder="Detalles, pasos o materiales..."></textarea></div><div class="study-form-actions"><button class="primary" type="submit">Agregar tarea</button></div></form>' + list(tasks.slice().sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999'))).map(t => ({ kind: 'task', id: t.id, title: t.title, body: t.description, meta: (t.status === 'done' ? 'Completada' : 'Pendiente') + ' · ' + (t.dueDate ? dateLabel(t.dueDate) : 'Sin fecha') + ' · Prioridad ' + t.priority, done: t.status === 'done' })));
         $('studyDatesPanel').innerHTML = '<form class="study-form" data-form="date"><div class="study-field"><label>Título</label><input name="title" required maxlength="180" placeholder="Ej. Parcial de álgebra"></div><div class="study-field"><label>Tipo</label><select name="type"><option>Examen</option><option>Entrega</option><option>Trabajo práctico</option><option>Inscripción</option><option>Recordatorio</option><option>Otro</option></select></div><div class="study-field"><label>Fecha</label><input name="date" type="date" required></div><div class="study-field"><label>Hora (opcional)</label><input name="time" type="time"></div><div class="study-field full"><label>Detalles</label><textarea name="description" maxlength="3000" placeholder="Temas incluidos, instrucciones..."></textarea></div><div class="study-form-actions"><button class="primary" type="submit">Guardar fecha y agregar al calendario</button></div></form>' + list(rows('dates', s.id).slice().sort((a, b) => a.date.localeCompare(b.date)).map(d => ({ kind: 'date', id: d.id, title: d.title, body: d.description, meta: dateLabel(d.date) + ' · ' + d.type + (d.googleEventId ? ' · Google Calendar' : '') })));
         $('studyTopicsPanel').innerHTML = '<form class="study-form" data-form="topic"><div class="study-field"><label>Tema o unidad</label><input name="title" required maxlength="180" placeholder="Ej. Unidad 2 · Funciones"></div><div class="study-field"><label>Estado</label><select name="status"><option value="todo">Pendiente</option><option value="doing">En curso</option><option value="done">Estudiado</option></select></div><div class="study-form-actions"><button class="primary" type="submit">Agregar al temario</button></div></form>' + list(topics.map(t => ({ kind: 'topic', id: t.id, title: t.title, meta: t.status === 'done' ? 'Estudiado' : t.status === 'doing' ? 'En curso' : 'Pendiente', done: t.status === 'done' })));
-        $('studyWallPanel').innerHTML = wallMarkup(s.id); typeset($('studyWallPanel'));
+        $('studyWallPanel').innerHTML = wallMarkup(s.id); typeset($('studyWallPanel')); requestAnimationFrame(() => layoutAllMuralGrids());
         $('studyGradesPanel').innerHTML = '<form class="study-form" data-form="grade"><div class="study-field"><label>Evaluación</label><input name="title" required maxlength="180" placeholder="Ej. Primer parcial"></div><div class="study-field"><label>Fecha</label><input name="date" type="date"></div><div class="study-field"><label>Nota obtenida</label><input name="score" type="number" min="0" step=".01" required></div><div class="study-field"><label>Nota máxima</label><input name="maxScore" type="number" min=".01" step=".01" value="10" required></div><div class="study-form-actions"><button class="primary" type="submit">Registrar calificación</button></div></form>' + list(rows('grades', s.id).map(g => ({ kind: 'grade', id: g.id, title: g.title, meta: g.score + ' / ' + g.maxScore + (g.date ? ' · ' + dateLabel(g.date) : '') })));
         if (window.lucide) window.lucide.createIcons({ attrs: { 'stroke-width': 1.8 } });
     }
@@ -216,12 +216,26 @@
         if (b.type === 'list') return '<div class="mb-list">' + (b.items || []).map((it, i) => '<label><input type="checkbox" data-wall-check="' + esc(b.id) + ':' + i + '"' + (it.done ? ' checked' : '') + '><span>' + esc(it.text) + '</span></label>').join('') + '</div>';
         return '<div class="mb-text">' + esc(b.content) + '</div>';
     }
-    function noteCard(n) { return '<article class="mural-note" data-color="' + esc(n.color || 'yellow') + '" data-note-id="' + esc(n.id) + '"><div class="mural-note-bar"><button type="button" class="mural-grip" title="Arrastrar para reordenar" aria-label="Arrastrar para reordenar">' + icon('grip-vertical') + '</button><span class="mural-note-spacer"></span><button type="button" class="' + (n.pinned ? 'on' : '') + '" data-wall-pin title="' + (n.pinned ? 'Desfijar' : 'Fijar') + '" aria-label="' + (n.pinned ? 'Desfijar nota' : 'Fijar nota') + '">' + icon('pin') + '</button><button type="button" data-wall-edit title="Editar" aria-label="Editar nota">' + icon('pencil') + '</button><button type="button" data-wall-del title="Eliminar" aria-label="Eliminar nota">' + icon('trash-2') + '</button></div><div class="mural-note-body">' + (n.blocks || []).map(blockHtml).join('') + '</div></article>'; }
+    function noteCard(n) {
+        const szLabel = n.size === 2 ? '2×' : n.size === 1.5 ? '1.5×' : '1×';
+        return '<article class="mural-note" data-color="' + esc(n.color || 'yellow') + '" data-note-id="' + esc(n.id) + '">' +
+            '<div class="mural-note-bar">' +
+            '<button type="button" class="mural-grip" title="Arrastrar para reordenar y posicionar" aria-label="Arrastrar nota">' + icon('grip-vertical') + '</button>' +
+            '<button type="button" data-wall-size title="Tamaño: normal, +50%, +100%" aria-label="Cambiar tamaño">' + szLabel + '</button>' +
+            '<span class="mural-note-spacer"></span>' +
+            '<button type="button" class="' + (n.pinned ? 'on' : '') + '" data-wall-pin title="' + (n.pinned ? 'Desfijar' : 'Fijar') + '" aria-label="' + (n.pinned ? 'Desfijar nota' : 'Fijar nota') + '">' + icon('pin') + '</button>' +
+            '<button type="button" data-wall-edit title="Editar" aria-label="Editar nota">' + icon('pencil') + '</button>' +
+            '<button type="button" data-wall-del title="Eliminar" aria-label="Eliminar nota">' + icon('trash-2') + '</button>' +
+            '</div>' +
+            '<div class="mural-note-body">' + (n.blocks || []).map(blockHtml).join('') + '</div>' +
+            '<div class="mural-resize-handle" data-wall-resize title="Arrastrar para cambiar ancho (1, 1.5 o 2 notas)" aria-label="Arrastrar borde para cambiar ancho"></div>' +
+            '</article>';
+    }
     function wallMarkup(sid) {
         const notes = rows('wall', sid).slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || b.createdAt - a.createdAt);
         const pinned = notes.filter(n => n.pinned), rest = notes.filter(n => !n.pinned);
         const label = (t, c) => '<div class="study-section-label">' + t + ' <span>' + c + '</span></div>';
-        let h = '<div class="mural-toolbar"><button class="primary" type="button" data-wall-new>' + icon('plus') + ' Nueva nota</button><span class="mural-hint">Arrastrá una nota desde su asa para reordenarla y fijala para tenerla siempre arriba.</span></div>';
+        let h = '<div class="mural-toolbar"><button class="primary" type="button" data-wall-new>' + icon('plus') + ' Nueva nota</button></div>';
         if (!notes.length) return h + '<div class="study-empty"><strong>El mural está vacío</strong>Agregá notas con texto, ecuaciones, código o listas, como post-its en un muro.</div>';
         if (pinned.length) h += label('FIJADAS', pinned.length) + '<div class="mural-grid" data-group="pinned">' + pinned.map(noteCard).join('') + '</div>';
         if (rest.length) h += (pinned.length ? label('NOTAS', rest.length) : '') + '<div class="mural-grid" data-group="rest">' + rest.map(noteCard).join('') + '</div>';
@@ -288,54 +302,336 @@
         });
         if (!blocks.length) { toast('Agregá contenido a la nota.'); return; }
         if (old) { old.blocks = blocks; old.color = wedit.color; old.updatedAt = Date.now(); }
-        else { const min = data.wall.filter(x => x.subjectId === activeSubject).reduce((m, x) => Math.min(m, Number.isFinite(x.order) ? x.order : 0), 0); data.wall.push({ id: uid(), subjectId: activeSubject, blocks, color: wedit.color, pinned: false, order: min - 1, createdAt: Date.now(), updatedAt: Date.now() }); }
+        else { const min = data.wall.filter(x => x.subjectId === activeSubject).reduce((m, x) => Math.min(m, Number.isFinite(x.order) ? x.order : 0), 0); data.wall.push({ id: uid(), subjectId: activeSubject, blocks, color: wedit.color, pinned: false, order: min - 1, size: 1, pos: null, createdAt: Date.now(), updatedAt: Date.now() }); }
         const wasNew = !old; closeWallEditor(true); save(); toast(wasNew ? 'Nota agregada al mural' : 'Nota actualizada');
     }
 
-    /* Arrastrar y reordenar (mouse y táctil) */
+    /* Métricas y layout masonry en grilla de notas */
+    function getMuralGridMetrics(grid) {
+        const W = (grid && grid.clientWidth) || 960;
+        const gap = 14;
+        const cols = Math.max(1, Math.min(6, Math.floor((W + gap) / (230 + gap))));
+        const baseWidth = Math.max(180, (W - (cols - 1) * gap) / cols);
+        const step = (baseWidth + gap) / 2;
+        const totalSlots = cols * 2;
+        return { W, gap, cols, baseWidth, step, totalSlots };
+    }
+
+    function layoutMuralGrid(grid, skipCard) {
+        if (!grid || (grid.clientWidth === 0 && !grid.offsetParent)) return;
+        const { W, gap, baseWidth, step, totalSlots } = getMuralGridMetrics(grid);
+        if (!W || totalSlots <= 0) return;
+
+        const cards = Array.from(grid.querySelectorAll('.mural-note'));
+        if (!cards.length) { grid.style.height = '0px'; return; }
+
+        // Aplicar anchos primero para medir la altura real de cada nota con su texto adaptado
+        cards.forEach(card => {
+            if (card === skipCard) return;
+            const n = data.wall.find(x => x.id === card.dataset.noteId);
+            const sz = n ? (n.size || 1) : 1;
+            const span = Math.min(totalSlots, sz === 2 ? 4 : sz === 1.5 ? 3 : 2);
+            const width = (span === 4) ? (2 * baseWidth + gap) : (span === 3) ? (1.5 * baseWidth + 0.5 * gap) : (span === totalSlots ? W : baseWidth);
+            card.style.width = width + 'px';
+        });
+
+        // Colocar cada nota en sus slots acumulando la altura (masonry sin huecos verticales)
+        const slotHeights = new Array(totalSlots).fill(0);
+
+        cards.forEach(card => {
+            if (card === skipCard) return;
+            const n = data.wall.find(x => x.id === card.dataset.noteId);
+            const sz = n ? (n.size || 1) : 1;
+            const span = Math.min(totalSlots, sz === 2 ? 4 : sz === 1.5 ? 3 : 2);
+            const width = (span === 4) ? (2 * baseWidth + gap) : (span === 3) ? (1.5 * baseWidth + 0.5 * gap) : (span === totalSlots ? W : baseWidth);
+
+            let slot;
+            if (n && n.pos != null) {
+                slot = Math.round(n.pos * 2);
+                slot = Math.max(0, Math.min(totalSlots - span, slot));
+            } else {
+                let bestSlot = 0, minTop = Infinity;
+                for (let s = 0; s <= totalSlots - span; s++) {
+                    const candTop = Math.max(...slotHeights.slice(s, s + span));
+                    const score = candTop + ((s % 2 !== 0) ? 0.01 : 0);
+                    if (score < minTop) {
+                        minTop = score;
+                        bestSlot = s;
+                    }
+                }
+                slot = bestSlot;
+            }
+
+            const top = Math.max(...slotHeights.slice(slot, slot + span));
+            card.style.left = (slot * step) + 'px';
+            card.style.top = top + 'px';
+            card.style.width = width + 'px';
+
+            const cardH = card.offsetHeight || 80;
+            for (let j = slot; j < slot + span; j++) {
+                slotHeights[j] = top + cardH + gap;
+            }
+        });
+
+        const maxH = Math.max(0, ...slotHeights);
+        grid.style.height = maxH + 'px';
+    }
+
+    function layoutAllMuralGrids() {
+        document.querySelectorAll('.mural-grid').forEach(g => layoutMuralGrid(g));
+    }
+
+    /* Redimensionar ancho (1x, 1.5x, 2x) */
+    function cycleWallSize(card) {
+        if (!card) return;
+        const id = card.dataset.noteId, n = data.wall.find(x => x.id === id);
+        if (!n) return;
+        const nextSize = (n.size === 1 || !n.size) ? 1.5 : (n.size === 1.5 ? 2 : 1);
+        n.size = nextSize;
+        const grid = card.parentElement;
+        if (grid) {
+            const metrics = getMuralGridMetrics(grid);
+            const span = Math.min(metrics.totalSlots, nextSize === 2 ? 4 : nextSize === 1.5 ? 3 : 2);
+            let slot = n.pos != null ? Math.round(n.pos * 2) : 0;
+            if (slot + span > metrics.totalSlots) slot = Math.max(0, metrics.totalSlots - span);
+            n.pos = slot / 2;
+        }
+        n.updatedAt = Date.now();
+        const btn = card.querySelector('[data-wall-size]');
+        if (btn) btn.textContent = (nextSize === 2 ? '2×' : nextSize === 1.5 ? '1.5×' : '1×');
+        save(true);
+        if (grid) layoutMuralGrid(grid);
+        toast('Tamaño: ' + (nextSize === 2 ? '2× (100% más)' : nextSize === 1.5 ? '1.5× (50% más)' : '1× (normal)'));
+    }
+
+    function startWallResize(e, card) {
+        if (!card || (e.button != null && e.button !== 0)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const grid = card.parentElement;
+        if (!grid) return;
+        const id = card.dataset.noteId, n = data.wall.find(x => x.id === id);
+        if (!n) return;
+
+        card.classList.add('is-resizing');
+        const metrics = getMuralGridMetrics(grid);
+        const startX = e.clientX, startW = card.offsetWidth;
+        const origSize = n.size || 1, origPos = n.pos;
+        let currentSlot = n.pos != null ? Math.round(n.pos * 2) : Math.round(parseFloat(card.style.left || 0) / metrics.step);
+
+        const w1 = metrics.baseWidth;
+        const w15 = 1.5 * metrics.baseWidth + 0.5 * metrics.gap;
+        const w2 = 2 * metrics.baseWidth + metrics.gap;
+        const thresh1 = (w1 + w15) / 2, thresh2 = (w15 + w2) / 2;
+
+        let targetSize = origSize;
+
+        const onMove = ev => {
+            const curW = startW + (ev.clientX - startX);
+            let sz = 1;
+            if (curW >= thresh2) sz = 2;
+            else if (curW >= thresh1) sz = 1.5;
+            else sz = 1;
+
+            let span = sz === 2 ? 4 : sz === 1.5 ? 3 : 2;
+            span = Math.min(metrics.totalSlots, span);
+            if (currentSlot + span > metrics.totalSlots) {
+                currentSlot = Math.max(0, metrics.totalSlots - span);
+            }
+
+            targetSize = sz;
+            n.size = sz;
+            n.pos = currentSlot / 2;
+
+            const sizeBtn = card.querySelector('[data-wall-size]');
+            if (sizeBtn) sizeBtn.textContent = (sz === 2 ? '2×' : sz === 1.5 ? '1.5×' : '1×');
+
+            layoutMuralGrid(grid);
+        };
+
+        const onUp = ev => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            card.classList.remove('is-resizing');
+
+            if (ev.type === 'pointerup') {
+                n.size = targetSize;
+                n.pos = currentSlot / 2;
+                n.updatedAt = Date.now();
+                save(true);
+                layoutMuralGrid(grid);
+                toast('Tamaño: ' + (targetSize === 2 ? '2× (100% más)' : targetSize === 1.5 ? '1.5× (50% más)' : '1× (normal)'));
+            } else {
+                n.size = origSize;
+                n.pos = origPos;
+                layoutMuralGrid(grid);
+            }
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+    }
+
+    /* Arrastrar y colocar con pasos de 0.5 notas */
     function startWallDrag(e, card) {
         if (!card || (e.button != null && e.button !== 0)) return;
         e.preventDefault();
-        const grid = card.parentElement, id = card.dataset.noteId, r = card.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-        const ph = document.createElement('div'); ph.className = 'mural-placeholder'; ph.style.height = r.height + 'px';
-        card.after(ph); card.classList.add('is-dragging');
-        card.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;margin:0;z-index:60;pointer-events:none';
-        document.body.appendChild(card);
-        let last = 0;
-        const move = ev => {
-            card.style.left = (ev.clientX - dx) + 'px'; card.style.top = (ev.clientY - dy) + 'px';
-            if (ev.clientY < 70) window.scrollBy(0, -14); else if (ev.clientY > innerHeight - 70) window.scrollBy(0, 14);
-            if (performance.now() - last < 120) return;
-            const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.mural-note');
-            if (over && over !== card && over.parentElement === grid) {
-                if (ph.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_FOLLOWING) over.after(ph); else over.before(ph);
-                last = performance.now();
+        const grid = card.parentElement;
+        if (!grid) return;
+        const id = card.dataset.noteId, n = data.wall.find(x => x.id === id);
+        if (!n) return;
+
+        const gridRect = grid.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        const grabOffsetX = e.clientX - cardRect.left, grabOffsetY = e.clientY - cardRect.top;
+
+        const metrics = getMuralGridMetrics(grid);
+        const sz = n.size || 1;
+        const span = Math.min(metrics.totalSlots, sz === 2 ? 4 : sz === 1.5 ? 3 : 2);
+        const cardW = (span === 4) ? (2 * metrics.baseWidth + metrics.gap) : (span === 3) ? (1.5 * metrics.baseWidth + 0.5 * metrics.gap) : (span === metrics.totalSlots ? metrics.W : metrics.baseWidth);
+
+        const ph = document.createElement('div');
+        ph.className = 'mural-placeholder';
+        ph.style.width = cardW + 'px';
+        ph.style.height = cardRect.height + 'px';
+        grid.appendChild(ph);
+
+        let targetSlot = n.pos != null ? Math.round(n.pos * 2) : Math.round(parseFloat(card.style.left || 0) / metrics.step);
+        targetSlot = Math.max(0, Math.min(metrics.totalSlots - span, targetSlot));
+        ph.style.left = (targetSlot * metrics.step) + 'px';
+        ph.style.top = card.style.top || '0px';
+
+        card.classList.add('is-dragging');
+        card.style.pointerEvents = 'none';
+        card.style.left = (e.clientX - gridRect.left - grabOffsetX) + 'px';
+        card.style.top = (e.clientY - gridRect.top - grabOffsetY) + 'px';
+
+        const otherCards = Array.from(grid.querySelectorAll('.mural-note:not(.is-dragging)'));
+        let lastMove = 0;
+
+        const onMove = ev => {
+            const curX = ev.clientX - gridRect.left - grabOffsetX;
+            const curY = ev.clientY - gridRect.top - grabOffsetY;
+            card.style.left = curX + 'px';
+            card.style.top = curY + 'px';
+
+            if (ev.clientY < 70) window.scrollBy(0, -12);
+            else if (ev.clientY > innerHeight - 70) window.scrollBy(0, 12);
+
+            const now = performance.now();
+            if (now - lastMove < 24) return;
+            lastMove = now;
+
+            let s = Math.round(curX / metrics.step);
+            s = Math.max(0, Math.min(metrics.totalSlots - span, s));
+            targetSlot = s;
+
+            const sortedOthers = [...otherCards].sort((a, b) => (parseFloat(a.style.top || 0) - parseFloat(b.style.top || 0)) || (parseFloat(a.style.left || 0) - parseFloat(b.style.left || 0)));
+            const dragCenterY = curY + (cardRect.height / 2);
+            let insertIdx = sortedOthers.findIndex(c => {
+                const top = parseFloat(c.style.top || 0);
+                const h = c.offsetHeight || 80;
+                return (top + h / 2) > dragCenterY;
+            });
+            if (insertIdx === -1) insertIdx = sortedOthers.length;
+
+            const items = [...sortedOthers];
+            items.splice(insertIdx, 0, ph);
+
+            const slotHeights = new Array(metrics.totalSlots).fill(0);
+            items.forEach(el => {
+                if (el === ph) {
+                    const top = Math.max(...slotHeights.slice(targetSlot, targetSlot + span));
+                    ph.style.left = (targetSlot * metrics.step) + 'px';
+                    ph.style.top = top + 'px';
+                    for (let j = targetSlot; j < targetSlot + span; j++) slotHeights[j] = top + cardRect.height + metrics.gap;
+                } else {
+                    const itemData = data.wall.find(x => x.id === el.dataset.noteId);
+                    const itemSz = itemData ? (itemData.size || 1) : 1;
+                    const itemSpan = Math.min(metrics.totalSlots, itemSz === 2 ? 4 : itemSz === 1.5 ? 3 : 2);
+                    let itemSlot = itemData && itemData.pos != null ? Math.round(itemData.pos * 2) : 0;
+                    itemSlot = Math.max(0, Math.min(metrics.totalSlots - itemSpan, itemSlot));
+
+                    const top = Math.max(...slotHeights.slice(itemSlot, itemSlot + itemSpan));
+                    el.style.left = (itemSlot * metrics.step) + 'px';
+                    el.style.top = top + 'px';
+                    for (let j = itemSlot; j < itemSlot + itemSpan; j++) slotHeights[j] = top + el.offsetHeight + metrics.gap;
+                }
+            });
+            const maxH = Math.max(0, ...slotHeights);
+            grid.style.height = maxH + 'px';
+        };
+
+        const onUp = ev => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+
+            card.classList.remove('is-dragging');
+            card.style.pointerEvents = '';
+
+            if (ev.type === 'pointerup') {
+                n.pos = targetSlot / 2;
+                const sortedOthers = [...otherCards].sort((a, b) => (parseFloat(a.style.top || 0) - parseFloat(b.style.top || 0)) || (parseFloat(a.style.left || 0) - parseFloat(b.style.left || 0)));
+                const dragCenterY = parseFloat(ph.style.top || 0) + (cardRect.height / 2);
+                let insertIdx = sortedOthers.findIndex(c => {
+                    const top = parseFloat(c.style.top || 0);
+                    const h = c.offsetHeight || 80;
+                    return (top + h / 2) > dragCenterY;
+                });
+                if (insertIdx === -1) insertIdx = sortedOthers.length;
+
+                const finalOrder = [...sortedOthers];
+                finalOrder.splice(insertIdx, 0, card);
+                finalOrder.forEach((c, idx) => {
+                    const item = data.wall.find(x => x.id === c.dataset.noteId);
+                    if (item) item.order = idx;
+                });
+
+                ph.remove();
+                save(true);
+                layoutMuralGrid(grid);
+            } else {
+                ph.remove();
+                layoutMuralGrid(grid);
             }
         };
-        const end = ev => {
-            window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
-            const ids = [...grid.children].map(c => c === ph ? id : c.dataset.noteId).filter(Boolean);
-            card.remove();
-            if (ev.type === 'pointerup') { ids.forEach((nid, i) => { const n = data.wall.find(x => x.id === nid); if (n) n.order = i; }); save(); } else render();
-        };
-        window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
     }
+
     function bindWall() {
         const p = $('studyWallPanel'); if (!p) return;
-        p.addEventListener('pointerdown', e => { const g = e.target.closest('.mural-grip'); if (g) startWallDrag(e, g.closest('.mural-note')); });
+        p.addEventListener('pointerdown', e => {
+            const resizer = e.target.closest('.mural-resize-handle');
+            if (resizer) { startWallResize(e, resizer.closest('.mural-note')); return; }
+            const g = e.target.closest('.mural-grip');
+            if (g) { startWallDrag(e, g.closest('.mural-note')); return; }
+        });
         p.addEventListener('click', e => {
             if (e.target.closest('[data-wall-new]')) return openWallEditor();
             const card = e.target.closest('.mural-note'); if (!card) return;
-            const n = data.wall.find(x => x.id === card.dataset.noteId); if (!n || e.target.closest('.mural-grip')) return;
+            const n = data.wall.find(x => x.id === card.dataset.noteId);
+            if (!n || e.target.closest('.mural-grip,.mural-resize-handle')) return;
+            if (e.target.closest('[data-wall-size]')) { cycleWallSize(card); return; }
             if (e.target.closest('[data-wall-pin]')) { n.pinned = !n.pinned; n.updatedAt = Date.now(); save(); return; }
             if (e.target.closest('[data-wall-del]')) { if (confirm('¿Eliminar esta nota del mural?')) { data.wall = data.wall.filter(x => x.id !== n.id); save(); toast('Nota eliminada'); } return; }
             const chk = e.target.closest('[data-wall-check]');
-            if (chk) { const [bid, idx] = chk.dataset.wallCheck.split(':'), blk = n.blocks.find(x => x.id === bid), it = blk && blk.items && blk.items[Number(idx)]; if (it) { it.done = chk.checked; save(); } return; }
+            if (chk) { const [bid, idx] = chk.dataset.wallCheck.split(':'), blk = n.blocks.find(x => x.id === bid), it = blk && blk.items && blk.items[Number(idx)]; if (it) { it.done = chk.checked; save(true); } return; }
             const cp = e.target.closest('[data-wall-copy]');
             if (cp) { const blk = n.blocks.find(x => x.id === cp.dataset.wallCopy); if (blk && navigator.clipboard) navigator.clipboard.writeText(blk.content).then(() => toast('Código copiado'), () => toast('No se pudo copiar')); return; }
             if (e.target.closest('a,label')) return;
             openWallEditor(n);
         });
+        window.addEventListener('resize', layoutAllMuralGrids);
+        if (window.ResizeObserver) {
+            const ro = new ResizeObserver(() => layoutAllMuralGrids());
+            ro.observe(p);
+        }
     }
     function bind() {
         bindWall();
