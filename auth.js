@@ -65,6 +65,14 @@ function storedUserId() {
     return window.localStorage.getItem(SESSION_USER_KEY) || window.sessionStorage.getItem(SESSION_USER_KEY);
   } catch { return null; }
 }
+// The signed-in user according to supabase-js' own stored session, read synchronously so the
+// first paint can be decided without waiting for the network or the auth client.
+function storedSessionUserId() {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(AUTH_STORAGE_KEY) || 'null');
+    return stored && stored.refresh_token && stored.user && stored.user.id ? String(stored.user.id) : null;
+  } catch { return null; }
+}
 function scheduleCloudSync(key, value, remove = false) {
   if (suppressSync || !DATA_KEYS.includes(key)) return;
   if (!cloudReady && optimisticUserId) {
@@ -140,7 +148,11 @@ async function initializeUser(user) {
   if (initializingUserId === user.id && initializePromise) return initializePromise;
   initializingUserId = user.id;
   initializePromise = (async () => {
-    const userChanged = storedUserId() !== user.id;
+    // Only a different, known previous owner of the local data forces a reload. A missing
+    // marker (first visit, or data saved by older versions) is the signed-in user's own data:
+    // sign-out wipes the local copy, and any difference with the cloud still triggers a reload.
+    const previousUserId = storedUserId();
+    const userChanged = previousUserId !== null && previousUserId !== user.id;
     if (optimisticUserId !== user.id) {
       Object.keys(pendingChanges).forEach(key => delete pendingChanges[key]);
     }
@@ -314,12 +326,19 @@ root.innerHTML = `
     </main>
   </div>`;
 document.body.appendChild(root);
-// Returning user with a stored session whose data is already on this device: keep the app
-// visible while the session and the cloud snapshot are checked, instead of hiding it.
-let likelySignedIn = false;
-try { likelySignedIn = Boolean(storedUserId() && window.localStorage.getItem(AUTH_STORAGE_KEY)); } catch {}
-if (likelySignedIn) optimisticUserId = storedUserId();
-else document.documentElement.classList.add('ctrl-auth-pending');
+// Decide the first screen synchronously, never leaving a blank page while waiting:
+// - stored session whose data is on this device -> keep the app visible and sync in the background;
+// - no stored session -> show the sign-in screen right away;
+// - only an auth redirect (email link) or a different previous user waits for the auth client.
+const sessionUserId = storedSessionUserId();
+const previousOwnerId = storedUserId();
+const authRedirect = /(?:^|[#&?])(?:access_token|code|error_description)=/.test(window.location.hash + window.location.search);
+if (sessionUserId && (!previousOwnerId || previousOwnerId === sessionUserId)) {
+  optimisticUserId = sessionUserId;
+} else {
+  document.documentElement.classList.add('ctrl-auth-pending');
+  if (!sessionUserId && !authRedirect) root.hidden = false;
+}
 
 const $ = id => document.getElementById(id);
 let mode = 'login';
