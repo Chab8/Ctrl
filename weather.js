@@ -168,11 +168,11 @@
     const host = $('homeWeatherSummary');
     if (!host) return;
     if (!homeForecast?.current) {
-      host.innerHTML = '<div class="home-weather-loading"><span><i data-lucide="cloud"></i></span><div><strong>Clima de ' + esc(state.defaultLocation.name) + '</strong><small>Consultando el pronóstico…</small></div><button type="button" data-open-weather>Ver clima ↗</button></div>';
+      host.innerHTML = '<div class="home-weather-loading"><span><i data-lucide="cloud"></i></span><div><strong>Clima de ' + esc(state.defaultLocation.name) + '</strong><small>Consultando el pronóstico…</small></div><button type="button" data-open-weather>Ver clima</button></div>';
       return;
     }
     const c = homeForecast.current, info = weatherInfo(c.weather_code);
-    host.innerHTML = '<button type="button" class="home-weather-link" data-open-weather><span class="home-weather-icon">' + info[1] + '</span><span class="home-weather-place"><strong>' + esc(state.defaultLocation.name) + '</strong><small>' + esc(info[0]) + ' · Máx. ' + temp(homeForecast.daily.temperature_2m_max[0]) + ' / Mín. ' + temp(homeForecast.daily.temperature_2m_min[0]) + '</small></span><strong class="home-weather-temp">' + temp(c.temperature_2m) + '</strong><span class="home-weather-arrow">↗</span></button>';
+    host.innerHTML = '<button type="button" class="home-weather-link" data-open-weather><span class="home-weather-icon">' + info[1] + '</span><span class="home-weather-place"><strong>' + esc(state.defaultLocation.name) + '</strong><small>' + esc(info[0]) + ' · Máx. ' + temp(homeForecast.daily.temperature_2m_max[0]) + ' / Mín. ' + temp(homeForecast.daily.temperature_2m_min[0]) + '</small></span><strong class="home-weather-temp">' + temp(c.temperature_2m) + '</strong></button>';
   }
 
   async function searchLocation(query) {

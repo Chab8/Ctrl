@@ -184,8 +184,6 @@
     }
 
     .app {
-      max-width: 1600px;
-      margin: 0 auto;
       padding: 20px;
       display: grid;
       grid-template-columns: 226px minmax(0, 1fr);
@@ -195,7 +193,7 @@
 
     .sidebar {
       position: fixed;
-      left: max(20px, calc((100vw - 1600px)/2 + 20px));
+      left: 20px;
       top: 20px;
       width: 226px;
       height: calc(100vh - 40px);
@@ -296,16 +294,6 @@
       background: var(--ink);
       color: #f8f7f2;
       box-shadow: 0 5px 12px #2425221c
-    }
-
-    .nav-item.active:after {
-      content: '';
-      position: absolute;
-      right: 8px;
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: var(--accent)
     }
 
     .nav-soon {
@@ -1436,7 +1424,7 @@
       }
 
       .sidebar {
-        left: max(25px, calc((100vw - 1600px)/2 + 25px));
+        left: 25px;
         width: 238px
       }
 
@@ -1918,10 +1906,6 @@
       border-radius: 50%;
       background: #c6f27712;
       pointer-events: none
-    }
-
-    .nav-item.active:after {
-      box-shadow: 0 0 0 4px #c6f27720
     }
 
     .primary {
@@ -4450,30 +4434,6 @@
       }
     }
 
-    @keyframes dotPulse {
-      0% {
-        transform: scale(1);
-        opacity: 1;
-        box-shadow: 0 0 0 0 #c6f277b3
-      }
-
-      50% {
-        transform: scale(.8);
-        opacity: .55;
-        box-shadow: 0 0 0 7px #c6f27700
-      }
-
-      100% {
-        transform: scale(1);
-        opacity: 1;
-        box-shadow: 0 0 0 0 #c6f27700
-      }
-    }
-
-    .nav-item.active::after {
-      animation: dotPulse 1.6s ease-in-out infinite !important
-    }
-
     .view {
       animation: none !important
     }
@@ -4706,7 +4666,6 @@
 
       .view.enter *,
       .view.enter *::after,
-      .nav-item.active::after,
       .count-pop {
         animation: none !important
       }
@@ -4996,10 +4955,6 @@
         transition: opacity .22s var(--ease) .08s
       }
 
-      .sidebar .nav-item.active:after {
-        transition: opacity .2s var(--ease)
-      }
-
       #sidebarToggle svg {
         transition: transform .35s var(--ease)
       }
@@ -5020,11 +4975,22 @@
         padding-right: 16.5px
       }
 
+      /* El logo (30px) queda centrado sobre la misma columna que los íconos del menú (17px):
+         12px de padding + 8.5px de medio ícono − 15px de medio logo = 5.5px. */
+      .sidebar .home-brand-link {
+        padding-left: 5.5px;
+        transition: padding .35s var(--ease)
+      }
+
+      /* Contraída: 16.5px + 8.5px − 15px = 10px. */
+      html.sb-collapsed .sidebar .home-brand-link {
+        padding-left: 10px
+      }
+
       html.sb-collapsed .sidebar .nav-text,
       html.sb-collapsed .sidebar .home-brand-link>span,
       html.sb-collapsed .sidebar .profile-copy,
-      html.sb-collapsed .sidebar .nav-item .nav-soon,
-      html.sb-collapsed .sidebar .nav-item.active:after {
+      html.sb-collapsed .sidebar .nav-item .nav-soon {
         opacity: 0;
         transition-delay: 0s
       }
@@ -5145,11 +5111,6 @@
       background: #ebe9e1;
       color: #242522;
       box-shadow: none
-    }
-
-    html[data-theme="dark"] .nav-item.active:after {
-      background: #4d7654;
-      box-shadow: 0 0 0 4px #4d765533
     }
 
     html[data-theme="dark"] .brand-mark {
@@ -6093,10 +6054,6 @@
       font-size: 22px;
       font-weight: 600;
       letter-spacing: -1px
-    }
-
-    .home-weather-arrow {
-      color: var(--muted)
     }
 
     .weather-head-actions {

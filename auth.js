@@ -319,7 +319,7 @@ root.innerHTML = `
           </div>
           <div class="ctrl-auth-forgot" id="ctrl-auth-forgot-wrap"><button class="ctrl-auth-link" type="button" id="ctrl-auth-forgot">Olvidé mi contraseña</button></div>
           <p class="ctrl-auth-message" id="ctrl-auth-message" role="status" aria-live="polite"></p>
-          <button class="ctrl-auth-submit" id="ctrl-auth-submit" type="submit"><span id="ctrl-auth-submit-text">Iniciar sesión</span><span aria-hidden="true">↗</span></button>
+          <button class="ctrl-auth-submit" id="ctrl-auth-submit" type="submit"><span id="ctrl-auth-submit-text">Iniciar sesión</span></button>
         </form>
         <p class="ctrl-auth-switch" id="ctrl-auth-switch">¿Todavía no tenés cuenta? <button class="ctrl-auth-link" id="ctrl-auth-toggle" type="button">Crear cuenta</button></p>
       </section>
