@@ -1,4 +1,6 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm';
+// supabase-js 2.118.0 (UMD) is served from ./vendor and loaded by a deferred <script> right
+// before this module: one same-origin file instead of a chain of CDN module imports.
+const { createClient } = window.supabase;
 
 const SUPABASE_URL = 'https://oebzfnhiosrlmardyasi.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_xnM66NOtkH64-rvcKviwhQ_cBa6h-ec';
@@ -16,7 +18,10 @@ const DATA_KEYS = [
   'ctrl.cuisine.favorites.v1'
 ];
 const MIGRATION_OWNER_KEY = 'ctrl.cloud.migration-owner.v1';
+// Whose cloud snapshot is currently stored in this browser's localStorage. Kept in
+// localStorage (not sessionStorage) so opening Ctrl in a new tab does not force a reload.
 const SESSION_USER_KEY = 'ctrl.cloud.active-user.v1';
+const AUTH_STORAGE_KEY = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
 const CLOUD_TABLE = 'ctrl_user_data';
 const originalSetItem = Storage.prototype.setItem;
 const originalRemoveItem = Storage.prototype.removeItem;
@@ -24,6 +29,9 @@ let activeUserId = null;
 let initializingUserId = null;
 let initializePromise = null;
 let cloudReady = false;
+// Set while the app is shown from the local copy of a known user before the cloud
+// snapshot arrives; writes made in that window are queued and win over the snapshot.
+let optimisticUserId = null;
 let syncTimer = null;
 let syncQueue = Promise.resolve();
 let suppressSync = false;
@@ -52,8 +60,18 @@ function applyCloudData(data) {
   } finally { suppressSync = false; }
   return changed;
 }
+function storedUserId() {
+  try {
+    return window.localStorage.getItem(SESSION_USER_KEY) || window.sessionStorage.getItem(SESSION_USER_KEY);
+  } catch { return null; }
+}
 function scheduleCloudSync(key, value, remove = false) {
-  if (!cloudReady || suppressSync || !activeUserId || !DATA_KEYS.includes(key)) return;
+  if (suppressSync || !DATA_KEYS.includes(key)) return;
+  if (!cloudReady && optimisticUserId) {
+    pendingChanges[key] = remove ? null : String(value);
+    return;
+  }
+  if (!cloudReady || !activeUserId) return;
   pendingChanges[key] = remove ? null : String(value);
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => { flushCloudChanges().catch(() => {}); }, 450);
@@ -122,8 +140,10 @@ async function initializeUser(user) {
   if (initializingUserId === user.id && initializePromise) return initializePromise;
   initializingUserId = user.id;
   initializePromise = (async () => {
-    let userChanged = true;
-    try { userChanged = window.sessionStorage.getItem(SESSION_USER_KEY) !== user.id; } catch {}
+    const userChanged = storedUserId() !== user.id;
+    if (optimisticUserId !== user.id) {
+      Object.keys(pendingChanges).forEach(key => delete pendingChanges[key]);
+    }
     cloudReady = false;
     const { data: row, error } = await supabase.from(CLOUD_TABLE)
       .select('data').eq('user_id', user.id).maybeSingle();
@@ -155,10 +175,20 @@ async function initializeUser(user) {
     }
     Object.keys(cloudData).forEach(key => delete cloudData[key]);
     Object.assign(cloudData, data);
+    // Local edits made while the app was shown optimistically are newer than the snapshot.
+    const localEdits = { ...pendingChanges };
+    Object.entries(localEdits).forEach(([key, value]) => {
+      if (value === null) delete data[key];
+      else data[key] = value;
+    });
     activeUserId = user.id;
     const changed = applyCloudData(data);
     cloudReady = true;
-    try { window.sessionStorage.setItem(SESSION_USER_KEY, user.id); } catch {}
+    optimisticUserId = null;
+    try { originalSetItem.call(window.localStorage, SESSION_USER_KEY, user.id); } catch {}
+    if (Object.keys(localEdits).length) {
+      try { await flushCloudChanges(); } catch {}
+    }
     if (changed || userChanged) {
       // The app modules read storage during startup; reload once so every view initializes
       // from the authenticated user's cloud snapshot rather than the previous account.
@@ -171,6 +201,7 @@ async function initializeUser(user) {
     console.error('[Ctrl] No se pudieron cargar los datos de la cuenta:', error);
     cloudReady = false;
     activeUserId = null;
+    optimisticUserId = null;
     showAuth();
     showMessage('No pudimos cargar tus datos guardados. Revisá tu conexión e intentá de nuevo. No se modificaron tus datos en la nube.');
   }).finally(() => {
@@ -186,6 +217,8 @@ function clearAccountCache() {
   clearTimeout(syncTimer);
   syncTimer = null;
   Object.keys(pendingChanges).forEach(key => delete pendingChanges[key]);
+  optimisticUserId = null;
+  try { originalRemoveItem.call(window.localStorage, SESSION_USER_KEY); } catch {}
   try { window.sessionStorage.removeItem(SESSION_USER_KEY); } catch {}
   Object.keys(cloudData).forEach(key => delete cloudData[key]);
   suppressSync = true;
@@ -281,7 +314,12 @@ root.innerHTML = `
     </main>
   </div>`;
 document.body.appendChild(root);
-document.documentElement.classList.add('ctrl-auth-pending');
+// Returning user with a stored session whose data is already on this device: keep the app
+// visible while the session and the cloud snapshot are checked, instead of hiding it.
+let likelySignedIn = false;
+try { likelySignedIn = Boolean(storedUserId() && window.localStorage.getItem(AUTH_STORAGE_KEY)); } catch {}
+if (likelySignedIn) optimisticUserId = storedUserId();
+else document.documentElement.classList.add('ctrl-auth-pending');
 
 const $ = id => document.getElementById(id);
 let mode = 'login';
@@ -326,6 +364,7 @@ function setMode(next) {
   $('ctrl-auth-toggle').addEventListener('click', () => setMode(signup ? 'login' : 'signup'));
 }
 function showAuth() {
+  optimisticUserId = null;
   root.hidden = false;
   document.documentElement.classList.add('ctrl-auth-pending');
   document.body.style.overflow = 'hidden';
@@ -483,8 +522,15 @@ supabase.auth.onAuthStateChange((event, session) => {
   try {
     const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
-    if (data.session?.user) await initializeUser(data.session.user);
-    else showAuth();
+    const user = data.session?.user;
+    if (user && optimisticUserId === user.id) {
+      // This device already holds this user's data: show it now and sync in the background.
+      hideAuth(user);
+      initializeUser(user);
+    } else if (user) {
+      optimisticUserId = null;
+      await initializeUser(user);
+    } else showAuth();
   } catch (error) {
     showAuth();
     showMessage('No se pudo verificar la sesión. Comprobá tu conexión y volvé a cargar la página.');

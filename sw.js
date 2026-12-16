@@ -1,6 +1,8 @@
-// v3: network-first for everything (so deploys are never hidden by a stale cache)
-// and the PitchAPI proxy is never cached or intercepted.
-const CACHE = 'ctrl-shell-v3';
+// v4: network-first for everything (so deploys are never hidden by a stale cache)
+// and the PitchAPI proxy is never cached or intercepted. Requests revalidate against
+// the HTTP cache ('no-cache') instead of bypassing it, so unchanged files come back
+// as cheap 304s rather than full downloads on every visit.
+const CACHE = 'ctrl-shell-v4';
 const SHELL = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', event => {
@@ -33,7 +35,7 @@ self.addEventListener('fetch', event => {
 
   // Network-first: use the freshest HTML/JS/CSS, and fall back to the cached copy only when offline.
   event.respondWith(
-    fetch(request, { cache: 'no-store' })
+    fetch(request, { cache: 'no-cache' })
       .then(response => {
         if (response && response.ok) {
           const copy = response.clone();

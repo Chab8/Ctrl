@@ -7,6 +7,9 @@
   <meta name="theme-color" content="#ebe8e1">
   <meta name="description" content="Ctrl — tu centro de control personal">
   <link rel="manifest" href="./manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="./cuisine.css">
   <link rel="stylesheet" href="./notes.css">
   <link rel="stylesheet" href="./study.css">
@@ -20,8 +23,6 @@
     } catch (e) { }
   </script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap');
-
     :root {
       --bg: #ebe8e1;
       --paper: #f7f5f0;
@@ -8954,7 +8955,7 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="./vendor/lucide.min.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
     const KEY = 'ctrl.personal.v1';
@@ -11439,6 +11440,7 @@
   <script src="./study.js"></script>
   <script src="./custom-select.js"></script>
   <script src="./custom-datetime.js"></script>
+  <script src="./vendor/supabase.min.js" defer></script>
   <script type="module" src="./auth.js"></script>
   <link rel="stylesheet" href="./ui.css">
 </body>
